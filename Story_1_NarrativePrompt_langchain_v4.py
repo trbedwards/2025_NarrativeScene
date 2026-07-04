@@ -1,18 +1,9 @@
-import warnings
 import json
 import re
-from langchain._api import LangChainDeprecationWarning
-warnings.simplefilter("ignore", category=LangChainDeprecationWarning)
 
-from langchain_openai import ChatOpenAI
-from langchain.chains import LLMChain
-from langchain.prompts import PromptTemplate
-from sk import my_sk  # your OpenAI API key
+from llm_cli import llm_generate  # claude/codex/gemini CLI, no API key needed
 
 STORY_ID = 12
-
-# --- LLM Setup ---
-llm = ChatOpenAI(model_name="gpt-4", openai_api_key=my_sk, temperature=0.7)
 
 # --- Prompt Template ---
 # prompt_template_text = """
@@ -77,23 +68,33 @@ crosses - on top of
 hide beneath - below  
 howls through - above  
 faces - at the right of  
-guards - on top of  
+guards - on top of
 holds - at the right of
+
+IMPORTANT OUTPUT RULES:
+- Plain text only. Do NOT use markdown formatting: no **bold**, no # headings, no bullet points, no tables.
+- Each time frame heading must start with exactly: Time Frame:
+- Each relation mapping line must be exactly: relation - category
 """
 
 
 
 
-prompt = PromptTemplate(template=prompt_template_text)
-chain = LLMChain(llm=llm, prompt=prompt)
-
-# --- Run LLM Chain ---
-response = chain.run({})
+# --- Run LLM ---
+response = llm_generate(prompt_template_text)
 
 # --- Extract story and lines ---
 # story_match = re.search(r'^(.*?)Time Frame:', response, re.DOTALL)
 story_match = re.search(r'<STORY>(.*?)</STORY>', response, re.DOTALL)
-lines = response.splitlines()
+
+# Normalize any markdown decoration the model may still emit
+lines = []
+for raw in response.splitlines():
+    line = raw.strip().replace("**", "")
+    line = re.sub(r"^[-*•]\s+", "", line)                       # bullets
+    line = re.sub(r"^#+\s*", "", line)                          # headings
+    line = re.sub(r"^Time Frame\s*\d*\s*:", "Time Frame:", line)  # "Time Frame 1:" -> "Time Frame:"
+    lines.append(line)
 
 # --- Process lines into structure ---
 output_data = {
@@ -177,11 +178,7 @@ if missing_relations:
     {chr(10).join(sorted(missing_relations))}
     """
 
-    from langchain_core.prompts import PromptTemplate as SimplePrompt
-    followup_prompt = SimplePrompt(input_variables=["input"], template="{input}")
-    followup_chain = LLMChain(llm=llm, prompt=followup_prompt)
-
-    followup_response = followup_chain.run({"input": followup_prompt_text})
+    followup_response = llm_generate(followup_prompt_text)
     print("🧩 Follow-up mapping:\n" + followup_response)
 
     # Parse follow-up mappings

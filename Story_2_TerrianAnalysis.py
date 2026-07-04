@@ -1,8 +1,7 @@
 import json
 import time
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts import PromptTemplate
-from langchain.chains import LLMChain
+
+from llm_cli import llm_generate, extract_json  # claude/codex/gemini CLI, no API key needed
 
 
 STORY_ID = 0
@@ -10,13 +9,6 @@ STORY_ID = 0
 # --- Config ---
 INPUT_FILE = "StoryFiles/"+str(STORY_ID)+"_adventure_scene_output_FIXED.json"
 OUTPUT_FILE = "StoryFiles/"+str(STORY_ID)+"_object_affordance_langchain.json"
-# OPENAI_API_KEY = "your_openai_api_key_here"  # Replace with your API key
-
-# llm = ChatOpenAI(model_name="gpt-4", openai_api_key=OPENAI_API_KEY, temperature=0.2)
-from sk import my_sk  # your OpenAI API key
-
-# --- LLM Setup ---
-llm = ChatOpenAI(model_name="gpt-4", openai_api_key=my_sk, temperature=0.2)
 
 
 # --- Prompt Template ---
@@ -43,13 +35,12 @@ Return a JSON array like:
   ...
 ]
 
+Return ONLY the JSON array, with no extra commentary.
+
 Scene: {scene_title}
 Objects:
 {object_list}
 """
-
-prompt = PromptTemplate(input_variables=["scene_title", "object_list"], template=template)
-chain = LLMChain(llm=llm, prompt=prompt)
 
 # --- Load input data ---
 with open(INPUT_FILE, "r", encoding="utf-8") as f:
@@ -73,13 +64,13 @@ for tf in data["time_frames"]:
     sorted_objs = sorted(objects)
     print(f"🔍 Processing: {title} ({len(sorted_objs)} objects)")
 
-    # Run LangChain
+    # Run LLM via CLI
     try:
-        response = chain.run({
-            "scene_title": title,
-            "object_list": "\n".join(sorted_objs)
-        })
-        parsed = json.loads(response)
+        response = llm_generate(template.format(
+            scene_title=title,
+            object_list="\n".join(sorted_objs)
+        ))
+        parsed = extract_json(response)
     except Exception as e:
         print(f"⚠️ Error parsing scene '{title}':", e)
         parsed = []

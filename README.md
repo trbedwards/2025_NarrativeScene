@@ -105,7 +105,31 @@ Conda environment for the scripts and models:
 conda env create -f environment.yml
 ```
 
-**Tested:** `Python 3.10`, `sentence-transformers`, `networkx`, `matplotlib`, `langchain-openai`.
+**Tested:** `Python 3.10`, `sentence-transformers`, `networkx`, `matplotlib`.
+
+### LLM access (no API keys)
+
+The LLM-driven scripts (`Story_1_NarrativePrompt_langchain_*.py`, `Story_2_TerrianAnalysis.py`)
+no longer use `langchain-openai` or an `OPENAI_API_KEY` / `sk.py` file. Instead they shell out
+to whichever AI coding CLI you have installed, via `llm_cli.py`:
+
+| Backend | Install | Authenticate |
+| --- | --- | --- |
+| Claude Code | `npm install -g @anthropic-ai/claude-code` | run `claude`, then `/login` (Claude Pro/Max or Console account) |
+| OpenAI Codex CLI | `npm install -g @openai/codex` | `codex login` (ChatGPT account) |
+| Gemini CLI | `npm install -g @google/gemini-cli` | run `gemini` once and sign in with a Google account |
+
+The first CLI found on `PATH` (in the order claude, codex, gemini) is used. To control it:
+
+```bash
+export LLM_CLI=claude            # or codex / gemini
+export LLM_CLI_MODEL=claude-sonnet-4-5   # optional model override
+```
+
+Verify your setup:
+```bash
+python llm_cli.py --selftest
+```
 
 ---
 
