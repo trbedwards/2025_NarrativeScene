@@ -167,6 +167,20 @@ python Generation_4_story_eval_metrics.py
 
 Result images and metrics appear under `StoryFiles/`.
 
+### 7) Play the story in a browser
+```bash
+python Scene_5_web_player.py --story-id 0
+```
+Compiles the pipeline outputs (story text, scene summaries, CA terrain, relocated
+object layers, GameTileNet matches) into a single self-contained HTML file:
+`WebPlayer/story_0_web_player.html`. Open it in any browser — phone or desktop,
+no server needed — and walk the hero through each generated scene with the
+arrow keys, WASD, swipe, or the on-screen D-pad. Objects are rendered from the
+affordance layers; bumping into them replays the narrative's original
+`[Object][Relation][Object]` predicates and shows the matched GameTileNet asset.
+A BFS playability pass snaps any object stranded on unwalkable CA cells to the
+nearest reachable tile so every scene can always be completed.
+
 ---
 
 ## Concepts
